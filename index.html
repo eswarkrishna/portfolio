@@ -9,6 +9,19 @@
 <meta property="og:description" content="Enterprise architect and engineering leader in AI/ML and cloud-native platforms.">
 <meta name="theme-color" content="#0a0d14">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0d14'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' font-family='Arial' font-weight='700' font-size='26' fill='%2367e8f9'%3EEK%3C/text%3E%3C/svg%3E">
+<!-- Google Analytics 4. Set GA_ID to "" to turn analytics off. -->
+<script>
+  window.GA_ID = "G-Y5G10XYLY2";
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){ dataLayer.push(arguments); }
+  if (window.GA_ID) {
+    var ga = document.createElement("script");
+    ga.async = true; ga.src = "https://www.googletagmanager.com/gtag/js?id=" + window.GA_ID;
+    document.head.appendChild(ga);
+    gtag("js", new Date());
+    gtag("config", window.GA_ID, { anonymize_ip: true, site: "portfolio" });
+  }
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -499,6 +512,7 @@ $("timeline").innerHTML = shown.map(roleHtml).join("") +
   <button class="btn sm more-btn" id="more-btn" aria-expanded="false">Show ${rest.length} earlier roles</button>` : "");
 const moreBtn = $("more-btn");
 if (moreBtn) moreBtn.onclick = () => {
+  track("expand_roles");
   const box = $("earlier"), open = box.classList.toggle("open");
   box.querySelectorAll(".reveal").forEach(el => el.classList.add("in"));
   moreBtn.textContent = open ? "Show fewer roles" : `Show ${rest.length} earlier roles`;
@@ -535,7 +549,7 @@ const root = document.documentElement, themeBtn = $("theme-btn");
 let saved = null; try { saved = localStorage.getItem("theme"); } catch (e) {}
 const setTheme = t => { root.dataset.theme = t; themeBtn.innerHTML = svg(t === "dark" ? "sun" : "moon"); };
 setTheme(saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
-themeBtn.onclick = () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; setTheme(t); try { localStorage.setItem("theme", t); } catch (e) {} };
+themeBtn.onclick = () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; setTheme(t); track("theme_toggle", { theme: t }); try { localStorage.setItem("theme", t); } catch (e) {} };
 
 /* Reveal + counters */
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -563,6 +577,24 @@ const secIO = new IntersectionObserver(entries => entries.forEach(e => {
   if (e.isIntersecting) links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
 }), { rootMargin: "-45% 0px -50% 0px" });
 links.forEach(a => { const s = document.querySelector(a.getAttribute("href")); if (s) secIO.observe(s); });
+/* Analytics events (no-op when GA_ID is empty) */
+function track(name, params) { try { if (window.GA_ID) gtag("event", name, params || {}); } catch (e) {} }
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest("a[href]");
+  if (!a) return;
+  const href = a.getAttribute("href"), label = a.textContent.trim().slice(0, 60) || a.getAttribute("aria-label") || "";
+  const zone = a.closest("#contact") ? "contact" : a.closest(".hero") ? "hero" : a.closest(".nav") ? "nav" : a.closest("#projects") ? "projects" : "other";
+  if (href.startsWith("mailto:")) track("contact_email", { zone });
+  else if (/linkedin\.com/.test(href)) track("contact_linkedin", { zone });
+  else if (a.classList.contains("project")) track("project_open", { project: a.querySelector("h3")?.textContent || href });
+  else if (/github\.com/.test(href)) track("github_open", { zone });
+  else if (href.startsWith("#")) track("nav_click", { target: href, label, zone });
+});
+const seen = new Set();
+const viewIO = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting && !seen.has(e.target.id)) { seen.add(e.target.id); track("section_view", { section: e.target.id }); }
+}), { threshold: 0.4 });
+document.querySelectorAll("section[id], #contact").forEach(el => viewIO.observe(el));
 </script>
 </body>
 </html>
